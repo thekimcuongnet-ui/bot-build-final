@@ -103,14 +103,14 @@ async def apikey_status(i):
 async def apikey_remove(i):
     if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
     db.remove(i.user.id,i.guild_id); await i.response.send_message("Đã xóa API Key của bạn trong server này.",ephemeral=True)
-@apikey.command(name="test",description="Kiểm tra API Key với Gemini 2.5 Flash")
+@apikey.command(name="test",description="Kiểm tra API Key với Gemini 3.8 Flash")
 async def apikey_test(i):
     if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
     await i.response.defer(ephemeral=True,thinking=True)
     key=db.get(i.user.id,i.guild_id)
     if not key: await i.followup.send("Chưa có key. Dùng /apikey set.",ephemeral=True); return
     try:
-        ok=await check_key(key); await i.followup.send("Kết nối Gemini 2.5 Flash thành công." if ok else "Gemini không trả lời như mong đợi.",ephemeral=True)
+        ok=await check_key(key); await i.followup.send("Kết nối Gemini 3.8 Flash thành công." if ok else "Gemini không trả lời như mong đợi.",ephemeral=True)
     except GeminiError as e: await i.followup.send(str(e),ephemeral=True)
 
 bot.tree.add_command(apikey)
@@ -187,7 +187,7 @@ bot.tree.add_command(server_group)
 async def dashboard(i):
     if not i.guild: await i.response.send_message("Dùng trong server.",ephemeral=True); return
     embed=discord.Embed(title="Gemini AI Server Builder",description="Công cụ chuyên build, thiết kế và chỉnh sửa Discord server.",color=discord.Color.blurple())
-    embed.add_field(name="Model",value="Gemini 2.5 Flash",inline=True)
+    embed.add_field(name="Model",value="Gemini 3.8 Flash",inline=True)
     embed.add_field(name="API Key",value="Đã thiết lập" if db.has(i.user.id,i.guild_id) else "Chưa thiết lập",inline=True)
     embed.add_field(name="Quyền bot",value="Quản lý kênh: "+("Có" if i.guild.me.guild_permissions.manage_channels else "Không")+"\nQuản lý vai trò: "+("Có" if i.guild.me.guild_permissions.manage_roles else "Không"),inline=False)
     await i.response.send_message(embed=embed,ephemeral=True)
