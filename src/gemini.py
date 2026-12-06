@@ -34,7 +34,7 @@ async def plan(key,prompt,snapshot):
         if "404" in msg or "not_found" in msg or "not found" in msg:
             raise GeminiError("Google không tìm thấy model gemini-3.8-flash cho project/key này (404). Kiểm tra model có được hỗ trợ trong AI Studio và project đang dùng Gemini Developer API.") from None
         if "400" in msg or "invalid_argument" in msg:
-            raise GeminiError("Google từ chối yêu cầu (400). Có thể model hoặc cấu hình request không tương thích. Kiểm tra lại model gemini-3.8-flash và thử /apikey test.") from None
+            raise GeminiError("Google từ chối yêu cầu (400). Có thể model hoặc cấu hình request không tương thích. Kiểm tra lại model gemini-3.8-flash và thử lại sau.") from None
         if "connection" in msg or "timeout" in msg: raise GeminiError("Lỗi kết nối Gemini. Thử lại sau.") from None
         raise GeminiError("Gemini gặp lỗi không xác định. Kiểm tra log máy chủ để xem mã HTTP; không chia sẻ API Key.") from None
 async def check_key(key):
