@@ -47,6 +47,7 @@ class ConfirmView(discord.ui.View):
     async def confirm(self,interaction,button):
         if self.done: await interaction.response.send_message("Bản xem trước đã được xử lý.",ephemeral=True); return
         self.done=True
+        pending.pop((self.guild_id,self.owner),None)
         for item in self.children: item.disabled=True
         await interaction.response.edit_message(content="Đang thực hiện thay đổi theo thứ tự...",view=self)
         try:
@@ -59,6 +60,7 @@ class ConfirmView(discord.ui.View):
     @discord.ui.button(label="HỦY",style=discord.ButtonStyle.danger,emoji="✖️")
     async def cancel(self,interaction,button):
         self.done=True
+        pending.pop((self.guild_id,self.owner),None)
         for item in self.children: item.disabled=True
         await interaction.response.edit_message(content="Đã hủy. Server không bị thay đổi.",view=self)
 
