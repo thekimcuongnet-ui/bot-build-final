@@ -1,7 +1,7 @@
 import json
 from google import genai
 from google.genai import types
-MODEL="gemini-2.5-flash"
+MODEL="gemini-3.8-flash"
 INSTRUCTIONS="""Bạn là AI chuyên build, thiết kế và chỉnh sửa Discord server. Chỉ trả JSON {"summary":"...","operations":[...]}.
 Operation hợp lệ:
 {"type":"create_category","name":"..."}
@@ -27,9 +27,15 @@ async def plan(key,prompt,snapshot):
     except Exception as e:
         msg=str(e).lower()
         if any(x in msg for x in ["429","quota","resource_exhausted","rate limit"]): raise GeminiError("Đã hết quota hoặc vượt RPM Gemini. Hãy đợi rồi thử lại; bot không đổi model.") from None
-        if any(x in msg for x in ["invalid api key","api_key_invalid","401","403","permission_denied"]): raise GeminiError("API Key không hợp lệ. Dùng /apikey set để thay key.") from None
+        if any(x in msg for x in ["invalid api key","api_key_invalid","401"]): raise GeminiError("API Key không hợp lệ hoặc đã bị thu hồi. Hãy tạo key mới trong Google AI Studio rồi dùng /apikey change.") from None
+        if "403" in msg or "permission_denied" in msg or "free tier" in msg:
+            raise GeminiError("Google từ chối quyền gọi API (403). Kiểm tra dự án có Gemini API Free Tier hay không, key có thuộc đúng project và API key restrictions có cho phép Generative Language API không. Tạo key mới không khắc phục được nếu project không đủ điều kiện Free Tier.") from None
+        if "404" in msg or "not_found" in msg or "not found" in msg:
+            raise GeminiError("Google không tìm thấy model gemini-3.8-flash cho project/key này (404). Kiểm tra model có được hỗ trợ trong AI Studio và project đang dùng Gemini Developer API.") from None
+        if "400" in msg or "invalid_argument" in msg:
+            raise GeminiError("Google từ chối yêu cầu (400). Có thể model hoặc cấu hình request không tương thích. Kiểm tra lại model gemini-3.8-flash và thử /apikey test.") from None
         if "connection" in msg or "timeout" in msg: raise GeminiError("Lỗi kết nối Gemini. Thử lại sau.") from None
-        raise GeminiError("Gemini gặp lỗi. Kiểm tra key và thử lại.") from None
+        raise GeminiError("Gemini gặp lỗi không xác định. Kiểm tra log máy chủ để xem mã HTTP; không chia sẻ API Key.") from None
 async def check_key(key):
     try:
         c=genai.Client(api_key=key)
@@ -38,5 +44,8 @@ async def check_key(key):
     except Exception as e:
         msg=str(e).lower()
         if "429" in msg or "quota" in msg: raise GeminiError("Key có thể chạm quota/RPM. Thử lại sau.") from None
-        if "401" in msg or "invalid api key" in msg: raise GeminiError("API Key không hợp lệ.") from None
+        if "401" in msg or "invalid api key" in msg: raise GeminiError("API Key không hợp lệ hoặc đã bị thu hồi. Tạo key mới rồi dùng /apikey change.") from None
+        if "403" in msg or "permission_denied" in msg or "free tier" in msg: raise GeminiError("Google từ chối quyền API (403). Kiểm tra Free Tier của project, đúng project chứa key và API key restrictions.") from None
+        if "404" in msg or "not_found" in msg or "not found" in msg: raise GeminiError("Không tìm thấy model gemini-3.8-flash (404) cho project/key này.") from None
+        if "400" in msg or "invalid_argument" in msg: raise GeminiError("Yêu cầu Gemini không hợp lệ (400). Kiểm tra model gemini-3.8-flash và cấu hình API.") from None
         raise GeminiError("Không thể kết nối Gemini để kiểm tra key.") from None
