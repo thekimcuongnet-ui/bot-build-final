@@ -1,12 +1,12 @@
 # Gemini AI Discord Server Builder
 
-Discord bot chuyên BUILD, THIẾT KẾ và CHỈNH SỬA Discord server bằng duy nhất Google Gemini 2.5 Flash.
+Discord bot chuyên BUILD, THIẾT KẾ và CHỈNH SỬA Discord server bằng duy nhất Google Gemini 3.8 Flash.
 
 ## Tính năng hiện có
 - Mỗi user có Gemini API Key riêng theo cặp Discord User ID + Guild ID.
 - /apikey set, change, test, status, remove. Modal nhập key và phản hồi riêng tư.
 - API Key được mã hóa Fernet trong SQLite; khóa mã hóa mặc định dẫn xuất từ DISCORD_TOKEN. Nếu đổi DISCORD_TOKEN, key đã lưu không giải mã được và người dùng cần nhập lại.
-- Chỉ gọi model gemini-2.5-flash; không fallback model.
+- Chỉ gọi model gemini-3.8-flash; không fallback model.
 - /build, /edit, /redesign, /organize, /rename-all.
 - /channel create, edit, delete; /category create; /role setup, edit; /permission setup, edit.
 - /server audit, preview, apply; /dashboard; /help.
