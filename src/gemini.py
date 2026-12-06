@@ -1,4 +1,4 @@
-import json
+import json, asyncio
 from google import genai
 from google.genai import types
 MODEL="gemini-3.8-flash"
@@ -18,12 +18,13 @@ Không bịa ID. Chỉ đề xuất xóa khi người dùng yêu cầu xóa rõ 
 class GeminiError(Exception): pass
 async def plan(key,prompt,snapshot):
     try:
-        client=genai.Client(api_key=key)
-        result=await client.aio.models.generate_content(model=MODEL,contents=json.dumps({"request":prompt,"server":snapshot},ensure_ascii=False),config=types.GenerateContentConfig(system_instruction=INSTRUCTIONS,response_mime_type="application/json",temperature=0.2))
+        client=genai.Client(api_key=key, http_options=types.HttpOptions(timeout=60000))
+        result=await asyncio.wait_for(client.aio.models.generate_content(model=MODEL,contents=json.dumps({"request":prompt,"server":snapshot},ensure_ascii=False),config=types.GenerateContentConfig(system_instruction=INSTRUCTIONS,response_mime_type="application/json",temperature=0.2,max_output_tokens=8192,thinking_config=types.ThinkingConfig(thinking_level="LOW"))),timeout=70)
         data=json.loads(result.text or "")
         if not isinstance(data,dict) or not isinstance(data.get("operations"),list): raise GeminiError("Gemini trả về kế hoạch sai định dạng.")
         return data
     except GeminiError: raise
+    except asyncio.TimeoutError: raise GeminiError("Gemini xử lý quá 70 giây nên bot đã dừng chờ. Thử yêu cầu ngắn hơn hoặc kiểm tra trạng thái/quota API.") from None
     except Exception as e:
         msg=str(e).lower()
         if any(x in msg for x in ["429","quota","resource_exhausted","rate limit"]): raise GeminiError("Đã hết quota hoặc vượt RPM Gemini. Hãy đợi rồi thử lại; bot không đổi model.") from None
@@ -38,9 +39,10 @@ async def plan(key,prompt,snapshot):
         raise GeminiError("Gemini gặp lỗi không xác định. Kiểm tra log máy chủ để xem mã HTTP; không chia sẻ API Key.") from None
 async def check_key(key):
     try:
-        c=genai.Client(api_key=key)
-        r=await c.aio.models.generate_content(model=MODEL,contents="Reply exactly OK")
+        c=genai.Client(api_key=key, http_options=types.HttpOptions(timeout=20000))
+        r=await asyncio.wait_for(c.aio.models.generate_content(model=MODEL,contents="Reply exactly OK",config=types.GenerateContentConfig(max_output_tokens=16,thinking_config=types.ThinkingConfig(thinking_level="LOW"))),timeout=25)
         return bool(r.text and "OK" in r.text.upper())
+    except asyncio.TimeoutError: raise GeminiError("Kiểm tra Gemini quá 25 giây không có phản hồi. Thử lại sau.") from None
     except Exception as e:
         msg=str(e).lower()
         if "429" in msg or "quota" in msg: raise GeminiError("Key có thể chạm quota/RPM. Thử lại sau.") from None
