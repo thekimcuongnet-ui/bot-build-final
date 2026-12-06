@@ -7,10 +7,15 @@ Discord bot chuyên BUILD, THIẾT KẾ và CHỈNH SỬA Discord server bằng 
 - Thành viên không cần và không có lệnh tự nhập/quản lý API Key trong Discord.
 - Chỉ gọi model gemini-3.8-flash; không fallback model.
 - /build, /edit, /redesign, /organize, /rename-all.
+- Bộ công cụ EDIT-SERVER: /editserver, /scanner, /import, /scanner_roles, /scanner_role_channel, /import_role_channel, /reset_role_channel.
 - /channel create, edit, delete; /category create; /role setup, edit; /permission setup, edit.
 - /server audit, preview, apply; /dashboard; /help.
 - AI trả về kế hoạch JSON, bot kiểm tra trước rồi hiển thị Preview. Chỉ nút XÁC NHẬN mới thực thi; HỦY không thay đổi server.
 - Tạo category, text, voice, announcement, forum, stage; tạo role; đổi tên; chỉnh topic; permission overwrite Allow/Deny/Inherit.
+- /scanner xuất danh sách kênh theo số thứ tự; /import nhận danh sách TXT/văn bản và hiển thị xem trước trước khi đổi tên hàng loạt.
+- /scanner_roles xuất role kèm ID/mention; /scanner_role_channel xuất file TXT quyền role theo từng kênh.
+- /import_role_channel nhập quyền theo toàn bộ kênh hoặc từng kênh, hỗ trợ allow/deny/inherit, ngoại trừ kênh chỉ định; có xem trước và xác nhận.
+- /reset_role_channel xóa overwrite role sau xác nhận; overwrite theo thành viên được giữ nguyên.
 - Chặn thao tác xóa nếu prompt ban đầu không yêu cầu xóa rõ ràng. Không cấp Administrator cho role thường.
 
 ## Yêu cầu
@@ -33,7 +38,7 @@ Chủ repo cấu hình `GEMINI_API_KEY` một lần trong môi trường hosting
 2. Bật Server Members Intent không bắt buộc; bot dùng default intents.
 3. Invite bot với scopes `bot` và `applications.commands`.
 4. Cấp quyền tối thiểu: View Channels, Manage Channels, Manage Roles, Send Messages, Embed Links, Read Message History. Bot phải có role cao hơn các role nó cần quản lý.
-5. Thêm bot vào server. Chủ server chạy /apikey set để nhập key dùng chung; sau đó có thể chạy /apikey test.
+5. Thêm bot vào server. Chủ repo cấu hình GEMINI_API_KEY trong Secrets/hosting; không có lệnh nhập API Key cá nhân trong Discord.
 
 ## Railway
 - Tạo project từ GitHub repository.
@@ -70,4 +75,4 @@ Có workflow chạy bot thủ công. Thêm repository secrets DISCORD_TOKEN và 
 - Đây là bản triển khai ban đầu. Cần chạy thử trên server thử nghiệm trước khi cấp quyền rộng cho bot.
 
 ## Kiểm thử
-Chạy `python -m compileall bot.py src` để kiểm tra cú pháp Python. Sau đó khởi động bot và thử /apikey set/test, /build, tạo channel/role, permission và nút xác nhận trên server thử nghiệm.
+Chạy `python -m compileall bot.py src` để kiểm tra cú pháp Python. Sau đó khởi động bot và thử /build, /edit, /scanner, /import, /scanner_roles, /scanner_role_channel, /import_role_channel, /reset_role_channel trên server thử nghiệm.
