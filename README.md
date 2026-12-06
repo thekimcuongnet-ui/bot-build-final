@@ -12,7 +12,7 @@ Discord bot chuyên BUILD, THIẾT KẾ và CHỈNH SỬA Discord server bằng 
 - /server audit, preview, apply; /dashboard; /help.
 - AI trả về kế hoạch JSON, bot kiểm tra trước rồi hiển thị Preview. Chỉ nút XÁC NHẬN mới thực thi; HỦY không thay đổi server.
 - Tạo category, text, voice, announcement, forum, stage; tạo role; đổi tên; chỉnh topic; permission overwrite Allow/Deny/Inherit.
-- /scanner xuất danh sách kênh theo số thứ tự; /import nhận danh sách TXT/văn bản và hiển thị xem trước trước khi đổi tên hàng loạt.
+- /scanner xuất danh sách kênh theo số thứ tự; /import nhận nội dung TXT/văn bản được dán vào Modal và hiển thị xem trước trước khi đổi tên hàng loạt.
 - /scanner_roles xuất role kèm ID/mention; /scanner_role_channel xuất file TXT quyền role theo từng kênh.
 - /import_role_channel nhập quyền theo toàn bộ kênh hoặc từng kênh, hỗ trợ allow/deny/inherit, ngoại trừ kênh chỉ định; có xem trước và xác nhận.
 - /reset_role_channel xóa overwrite role sau xác nhận; overwrite theo thành viên được giữ nguyên.
@@ -64,7 +64,7 @@ Có workflow chạy bot thủ công. Thêm repository secrets DISCORD_TOKEN và 
 4. Bot báo kết quả từng thao tác.
 
 ## Lưu ý an toàn và giới hạn
-- Không gửi API Key vào chat thường; chỉ nhập trong Modal ephemeral.
+- Không nhập Gemini API Key trong Discord. Chỉ chủ repo cấu hình GEMINI_API_KEY trong GitHub Actions Secrets hoặc biến môi trường hosting.
 - SQLite nên nằm trên persistent storage và được backup an toàn.
 - Không commit API Key trực tiếp vào source code hoặc file `.env` lên GitHub. Dùng GitHub Actions Secrets/hosting environment variables.
 - Discord giới hạn số lượng channel/role và rate limit; thao tác chạy tuần tự, Discord.py xử lý rate limit.
