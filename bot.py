@@ -19,20 +19,22 @@ def authorized(interaction):
     return bool(p.manage_guild or p.manage_channels or p.manage_roles or p.administrator)
 
 async def require_key(interaction):
-    key=db.get(interaction.user.id,interaction.guild_id)
+    key=db.get_guild(interaction.guild_id)
     if not key:
-        await interaction.followup.send("Chưa có Gemini API Key. Dùng /apikey set để nhập key riêng tư trước khi sử dụng AI.",ephemeral=True)
+        await interaction.followup.send("Server chưa được chủ server thiết lập Gemini API Key. Chủ server hãy dùng /apikey set.",ephemeral=True)
         return None
     return key
 
-class KeyModal(discord.ui.Modal,title="Thiết lập Gemini API Key"):
+class KeyModal(discord.ui.Modal,title="Thiết lập Gemini API Key dùng chung"):
     key=discord.ui.TextInput(label="Gemini API Key",placeholder="Dán API Key từ Google AI Studio",style=discord.TextStyle.short,required=True,max_length=300)
     async def on_submit(self,interaction):
+        if interaction.guild is None or interaction.user.id != interaction.guild.owner_id:
+            await interaction.response.send_message("Chỉ chủ server mới được thiết lập API Key dùng chung.",ephemeral=True); return
         value=str(self.key).strip()
         if len(value)<20:
             await interaction.response.send_message("API Key có vẻ không hợp lệ. Không lưu key.",ephemeral=True); return
-        db.set(interaction.user.id,interaction.guild_id,value)
-        await interaction.response.send_message("Đã lưu API Key được mã hóa riêng cho tài khoản của bạn trong server này. Key không được hiển thị lại.",ephemeral=True)
+        db.set_guild(interaction.guild_id,value)
+        await interaction.response.send_message("Đã lưu API Key dùng chung cho server. Thành viên có quyền dùng lệnh build/edit có thể sử dụng. Key được mã hóa và không hiển thị lại.",ephemeral=True)
 
 class ConfirmView(discord.ui.View):
     def __init__(self,owner,guild_id,ops):
@@ -87,29 +89,30 @@ async def make_plan(interaction,prompt):
         log.exception("Plan error")
         await interaction.followup.send("Không tạo được kế hoạch. Kiểm tra log máy chủ để biết lỗi chi tiết; không gửi API Key cho bất kỳ ai.",ephemeral=True)
 
-apikey=app_commands.Group(name="apikey",description="Quản lý Gemini API Key cá nhân")
-@apikey.command(name="set",description="Nhập Gemini API Key riêng tư")
+apikey=app_commands.Group(name="apikey",description="Quản lý Gemini API Key dùng chung cho server")
+@apikey.command(name="set",description="Chủ server nhập hoặc thay API Key dùng chung")
 async def apikey_set(i:discord.Interaction):
     if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
+    if i.user.id != i.guild.owner_id:
+        await i.response.send_message("Chỉ chủ server mới được thiết lập hoặc thay API Key dùng chung.",ephemeral=True); return
     await i.response.send_modal(KeyModal())
-@apikey.command(name="change",description="Thay Gemini API Key hiện tại")
-async def apikey_change(i:discord.Interaction):
-    if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
-    await i.response.send_modal(KeyModal())
-@apikey.command(name="status",description="Kiểm tra trạng thái API Key")
+@apikey.command(name="status",description="Kiểm tra server đã có API Key dùng chung chưa")
 async def apikey_status(i):
     if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
-    await i.response.send_message("API Key: "+("Đã lưu (được mã hóa)." if db.has(i.user.id,i.guild_id) else "Chưa thiết lập. Dùng /apikey set."),ephemeral=True)
-@apikey.command(name="remove",description="Xóa API Key cá nhân")
+    await i.response.send_message("API Key dùng chung: "+("Đã thiết lập." if db.has_guild(i.guild_id) else "Chưa thiết lập. Chủ server dùng /apikey set."),ephemeral=True)
+@apikey.command(name="remove",description="Chủ server xóa API Key dùng chung")
 async def apikey_remove(i):
     if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
-    db.remove(i.user.id,i.guild_id); await i.response.send_message("Đã xóa API Key của bạn trong server này.",ephemeral=True)
-@apikey.command(name="test",description="Kiểm tra API Key với Gemini 3.8 Flash")
+    if i.user.id != i.guild.owner_id:
+        await i.response.send_message("Chỉ chủ server mới được xóa API Key dùng chung.",ephemeral=True); return
+    db.remove_guild(i.guild_id)
+    await i.response.send_message("Đã xóa API Key dùng chung của server.",ephemeral=True)
+@apikey.command(name="test",description="Kiểm tra API Key dùng chung với Gemini 3.8 Flash")
 async def apikey_test(i):
     if not i.guild: await i.response.send_message("Dùng lệnh trong server.",ephemeral=True); return
     await i.response.defer(ephemeral=True,thinking=True)
-    key=db.get(i.user.id,i.guild_id)
-    if not key: await i.followup.send("Chưa có key. Dùng /apikey set.",ephemeral=True); return
+    key=db.get_guild(i.guild_id)
+    if not key: await i.followup.send("Server chưa có key. Chủ server dùng /apikey set.",ephemeral=True); return
     try:
         ok=await check_key(key); await i.followup.send("Kết nối Gemini 3.8 Flash thành công." if ok else "Gemini không trả lời như mong đợi.",ephemeral=True)
     except GeminiError as e: await i.followup.send(str(e),ephemeral=True)
@@ -189,14 +192,14 @@ async def dashboard(i):
     if not i.guild: await i.response.send_message("Dùng trong server.",ephemeral=True); return
     embed=discord.Embed(title="Gemini AI Server Builder",description="Công cụ chuyên build, thiết kế và chỉnh sửa Discord server.",color=discord.Color.blurple())
     embed.add_field(name="Model",value="Gemini 3.8 Flash",inline=True)
-    embed.add_field(name="API Key",value="Đã thiết lập" if db.has(i.user.id,i.guild_id) else "Chưa thiết lập",inline=True)
+    embed.add_field(name="API Key dùng chung",value="Đã thiết lập" if db.has_guild(i.guild_id) else "Chưa thiết lập",inline=True)
     embed.add_field(name="Quyền bot",value="Quản lý kênh: "+("Có" if i.guild.me.guild_permissions.manage_channels else "Không")+"\nQuản lý vai trò: "+("Có" if i.guild.me.guild_permissions.manage_roles else "Không"),inline=False)
     await i.response.send_message(embed=embed,ephemeral=True)
 bot.tree.add_command(dashboard)
 
 @app_commands.command(name="help",description="Danh sách lệnh Server Builder")
 async def help_command(i):
-    text="**Gemini AI Discord Server Builder**\n/apikey set, change, test, status, remove\n/build, /edit, /redesign, /organize, /rename-all\n/channel create, edit, delete\n/category create\n/role setup, edit\n/permission setup, edit\n/server audit, preview, apply\n/dashboard\n\nMọi thao tác AI đều có bản xem trước và nút xác nhận."
+    text="**Gemini AI Discord Server Builder**\n/apikey set, test, status, remove (set/remove chỉ chủ server)\n/build, /edit, /redesign, /organize, /rename-all\n/channel create, edit, delete\n/category create\n/role setup, edit\n/permission setup, edit\n/server audit, preview, apply\n/dashboard\n\nMọi thao tác AI đều có bản xem trước và nút xác nhận."
     await i.response.send_message(text,ephemeral=True)
 bot.tree.add_command(help_command)
 
