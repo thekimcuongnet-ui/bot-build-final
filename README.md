@@ -3,9 +3,9 @@
 Discord bot chuyên BUILD, THIẾT KẾ và CHỈNH SỬA Discord server bằng duy nhất Google Gemini 3.8 Flash.
 
 ## Tính năng hiện có
-- Mỗi user có Gemini API Key riêng theo cặp Discord User ID + Guild ID.
-- /apikey set, change, test, status, remove. Modal nhập key và phản hồi riêng tư.
-- API Key được mã hóa Fernet trong SQLite; khóa mã hóa mặc định dẫn xuất từ DISCORD_TOKEN. Nếu đổi DISCORD_TOKEN, key đã lưu không giải mã được và người dùng cần nhập lại.
+- Chủ server nhập một Gemini API Key dùng chung cho toàn bộ thành viên trong server bằng /apikey set.
+- /apikey set, test, status, remove. Chỉ chủ server được thiết lập, thay hoặc xóa key; mọi thành viên có quyền quản lý phù hợp có thể dùng lệnh AI.
+- API Key dùng chung được mã hóa Fernet trong SQLite theo Guild ID; khóa mã hóa mặc định dẫn xuất từ DISCORD_TOKEN. Nếu đổi DISCORD_TOKEN, key đã lưu không giải mã được và chủ server cần nhập lại.
 - Chỉ gọi model gemini-3.8-flash; không fallback model.
 - /build, /edit, /redesign, /organize, /rename-all.
 - /channel create, edit, delete; /category create; /role setup, edit; /permission setup, edit.
@@ -28,21 +28,21 @@ Discord bot chuyên BUILD, THIẾT KẾ và CHỈNH SỬA Discord server bằng 
 5. Sao chép `.env.example` thành `.env`, điền DISCORD_TOKEN.
 6. Chạy `python bot.py`.
 
-Chỉ DISCORD_TOKEN cần được chủ bot cấu hình. Không có Gemini key dùng chung.
+Chủ server cần nhập Gemini API Key dùng chung bằng /apikey set sau khi bot được mời vào server.
 
 ## Discord Developer Portal
 1. Tạo Application và Bot.
 2. Bật Server Members Intent không bắt buộc; bot dùng default intents.
 3. Invite bot với scopes `bot` và `applications.commands`.
 4. Cấp quyền tối thiểu: View Channels, Manage Channels, Manage Roles, Send Messages, Embed Links, Read Message History. Bot phải có role cao hơn các role nó cần quản lý.
-5. Thêm bot vào server. Dùng /apikey set để mỗi người tự nhập key.
+5. Thêm bot vào server. Chủ server chạy /apikey set để nhập key dùng chung; sau đó có thể chạy /apikey test.
 
 ## Railway
 - Tạo project từ GitHub repository.
 - Start command: `python bot.py`.
 - Thêm biến môi trường DISCORD_TOKEN.
 - Gắn persistent volume và đặt DATABASE_PATH=/data/builder.sqlite3 để không mất key sau deploy/restart.
-- Không cần biến Gemini API Key.
+- Không cần biến Gemini API Key; chủ server cấu hình bằng /apikey set.
 
 ## Render
 - Tạo Background Worker từ repository.
@@ -55,8 +55,8 @@ Chỉ DISCORD_TOKEN cần được chủ bot cấu hình. Không có Gemini key 
 Có workflow chạy bot thủ công. Thêm repository secret DISCORD_TOKEN, sau đó vào Actions → Start Bot → Run workflow. GitHub-hosted runner có giới hạn thời gian; không phù hợp chạy bot 24/7.
 
 ## Lệnh và quy trình
-1. /apikey set để lưu key cá nhân.
-2. /apikey test để kiểm tra.
+1. Chủ server chạy /apikey set để lưu key dùng chung.
+2. Chạy /apikey test để kiểm tra key.
 3. Dùng /build hoặc các lệnh chuyên biệt.
 4. Đọc Preview; xác nhận bằng nút XÁC NHẬN hoặc hủy.
 5. Bot báo kết quả từng thao tác.
