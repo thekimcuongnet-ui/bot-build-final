@@ -28,7 +28,7 @@ async def plan(key,prompt,snapshot):
     except Exception as e:
         msg=str(e).lower()
         if any(x in msg for x in ["429","quota","resource_exhausted","rate limit"]): raise GeminiError("Đã hết quota hoặc vượt RPM Gemini. Hãy đợi rồi thử lại; bot không đổi model.") from None
-        if any(x in msg for x in ["invalid api key","api_key_invalid","401"]): raise GeminiError("API Key không hợp lệ hoặc đã bị thu hồi. Hãy tạo key mới trong Google AI Studio rồi dùng /apikey change.") from None
+        if any(x in msg for x in ["invalid api key","api_key_invalid","401"]): raise GeminiError("API Key không hợp lệ hoặc đã bị thu hồi. Hãy tạo key mới trong Google AI Studio rồi cập nhật GEMINI_API_KEY trong Secrets/hosting.") from None
         if "403" in msg or "permission_denied" in msg or "free tier" in msg:
             raise GeminiError("Google từ chối quyền gọi API (403). Kiểm tra dự án có Gemini API Free Tier hay không, key có thuộc đúng project và API key restrictions có cho phép Generative Language API không. Tạo key mới không khắc phục được nếu project không đủ điều kiện Free Tier.") from None
         if "404" in msg or "not_found" in msg or "not found" in msg:
@@ -46,7 +46,7 @@ async def check_key(key):
     except Exception as e:
         msg=str(e).lower()
         if "429" in msg or "quota" in msg: raise GeminiError("Key có thể chạm quota/RPM. Thử lại sau.") from None
-        if "401" in msg or "invalid api key" in msg: raise GeminiError("API Key không hợp lệ hoặc đã bị thu hồi. Tạo key mới rồi dùng /apikey change.") from None
+        if "401" in msg or "invalid api key" in msg: raise GeminiError("API Key không hợp lệ hoặc đã bị thu hồi. Tạo key mới rồi cập nhật GEMINI_API_KEY trong Secrets/hosting.") from None
         if "403" in msg or "permission_denied" in msg or "free tier" in msg: raise GeminiError("Google từ chối quyền API (403). Kiểm tra Free Tier của project, đúng project chứa key và API key restrictions.") from None
         if "404" in msg or "not_found" in msg or "not found" in msg: raise GeminiError("Không tìm thấy model gemini-3.8-flash (404) cho project/key này.") from None
         if "400" in msg or "invalid_argument" in msg: raise GeminiError("Yêu cầu Gemini không hợp lệ (400). Kiểm tra model gemini-3.8-flash và cấu hình API.") from None
