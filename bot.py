@@ -5,11 +5,13 @@ from discord.ext import commands
 from src.config import config
 from src.gemini import plan, GeminiError
 from src.executor import snapshot, validate, describe, apply
+from src.server_edit_tools import install as install_server_edit_tools
 
 logging.basicConfig(level=logging.INFO)
 log=logging.getLogger("gemini-server-builder")
 intents=discord.Intents.default()
 bot=commands.Bot(command_prefix="!",intents=intents)
+install_server_edit_tools(bot)
 pending={}
 
 def authorized(interaction):
