@@ -75,6 +75,7 @@ async def make_plan(interaction,prompt):
         if not ops:
             await interaction.followup.send("Gemini không đề xuất thay đổi nào.",ephemeral=True); return
         summary=str(data.get("summary","Kế hoạch thay đổi server"))
+        pending[(interaction.guild_id,interaction.user.id)]=ops
         view=ConfirmView(interaction.user.id,interaction.guild_id,ops)
         await interaction.followup.send("**BẢN XEM TRƯỚC — CHƯA THAY ĐỔI SERVER**\n"+summary[:500]+"\n\n"+describe(ops)+"\n\nNhấn XÁC NHẬN để thực hiện hoặc HỦY để bỏ qua.",view=view,ephemeral=True)
     except (GeminiError,ValueError) as e:
@@ -168,10 +169,16 @@ async def server_audit(i):
     await i.response.send_message("\n".join(lines),ephemeral=True)
 @server_group.command(name="preview",description="Hiển thị hướng dẫn xem trước thay đổi gần nhất")
 async def server_preview(i):
-    await i.response.send_message("Mỗi lệnh AI tự tạo bản xem trước riêng và nút XÁC NHẬN/HỦY. Chưa có bản xem trước nào đang chờ từ lệnh khác.",ephemeral=True)
-@server_group.command(name="apply",description="Hướng dẫn áp dụng kế hoạch")
+    ops=pending.get((i.guild_id,i.user.id))
+    if not ops:
+        await i.response.send_message("Bạn chưa có kế hoạch đang chờ. Hãy chạy /build, /edit hoặc lệnh AI khác.",ephemeral=True); return
+    await i.response.send_message("BẢN XEM TRƯỚC — CHƯA THAY ĐỔI SERVER\n"+describe(ops),view=ConfirmView(i.user.id,i.guild_id,ops),ephemeral=True)
+@server_group.command(name="apply",description="Áp dụng kế hoạch đã xem trước")
 async def server_apply(i):
-    await i.response.send_message("Để bảo vệ server, chỉ có thể áp dụng bằng nút XÁC NHẬN trên bản xem trước do chính bạn tạo.",ephemeral=True)
+    ops=pending.get((i.guild_id,i.user.id))
+    if not ops:
+        await i.response.send_message("Không có kế hoạch đang chờ. Hãy tạo bằng /build hoặc /edit trước.",ephemeral=True); return
+    await i.response.send_message("Xác nhận áp dụng kế hoạch đang chờ?",view=ConfirmView(i.user.id,i.guild_id,ops),ephemeral=True)
 bot.tree.add_command(server_group)
 
 @app_commands.command(name="dashboard",description="Bảng điều khiển Gemini Server Builder")
