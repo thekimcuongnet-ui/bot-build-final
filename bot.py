@@ -158,7 +158,7 @@ bot.tree.add_command(dashboard)
 
 @app_commands.command(name="help",description="Danh sách lệnh Server Builder")
 async def help_command(i):
-    text="**Gemini AI Discord Server Builder**\n/build, /edit, /redesign, /organize, /rename-all\n/channel create, edit, delete\n/category create\n/role setup, edit\n/permission setup, edit\n/server audit, preview, apply\n/dashboard\n\nMọi thao tác AI đều có bản xem trước và nút xác nhận."
+    text="**Gemini AI Discord Server Builder**\n/build, /edit, /redesign, /organize, /rename-all\n/channel create, edit, delete\n/category create\n/role setup, edit\n/permission setup, edit\n/server audit, preview, apply\n/dashboard\n\n**EDIT-SERVER**\n/editserver, /scanner, /import\n/scanner_roles, /scanner_role_channel\n/import_role_channel, /reset_role_channel\n\nMọi thao tác thay đổi đều có xem trước/xác nhận."
     await i.response.send_message(text,ephemeral=True)
 bot.tree.add_command(help_command)
 
