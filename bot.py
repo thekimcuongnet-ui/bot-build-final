@@ -71,6 +71,7 @@ async def make_plan(interaction,prompt):
     key=await require_key(interaction)
     if not key: return
     try:
+        await interaction.edit_original_response(content="Đang kết nối Gemini 3.8 Flash và phân tích yêu cầu…")
         data=await plan(key,prompt,snapshot(interaction.guild))
         allow_delete=bool(re.search(r"\b(xóa|xoá|delete|remove)\b",prompt,re.I))
         ops=validate(data["operations"],interaction.guild,allow_delete)
@@ -84,7 +85,7 @@ async def make_plan(interaction,prompt):
         await interaction.followup.send(str(e)[:1900],ephemeral=True)
     except Exception:
         log.exception("Plan error")
-        await interaction.followup.send("Không tạo được kế hoạch. Kiểm tra API Key, quyền bot và thử lại.",ephemeral=True)
+        await interaction.followup.send("Không tạo được kế hoạch. Kiểm tra log máy chủ để biết lỗi chi tiết; không gửi API Key cho bất kỳ ai.",ephemeral=True)
 
 apikey=app_commands.Group(name="apikey",description="Quản lý Gemini API Key cá nhân")
 @apikey.command(name="set",description="Nhập Gemini API Key riêng tư")
